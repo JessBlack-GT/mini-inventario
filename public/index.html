@@ -58,15 +58,18 @@
         <form id="formulario" novalidate>
           <input type="hidden" name="id">
 
+          <!-- maxlength cuenta unidades UTF-16 (un emoji vale 2): se fija al doble del
+               límite para no cortar valores válidos. El límite exacto en caracteres
+               (100 y 50) lo comprueba productos.js, igual que la base (issue #23). -->
           <div class="campo">
             <label for="nombre">Nombre</label>
-            <input id="nombre" name="nombre" required maxlength="100" autocomplete="off">
+            <input id="nombre" name="nombre" required maxlength="200" autocomplete="off">
             <p class="error" data-error-de="nombre"></p>
           </div>
 
           <div class="campo">
             <label for="sku">SKU</label>
-            <input id="sku" name="sku" required maxlength="50" autocomplete="off">
+            <input id="sku" name="sku" required maxlength="100" autocomplete="off">
             <p class="error" data-error-de="sku"></p>
           </div>
 
