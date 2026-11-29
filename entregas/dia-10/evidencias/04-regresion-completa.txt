@@ -1,0 +1,98 @@
+Evidencia del paso 5 del Día 10: regresión completa después de la corrección (issue #23)
+=====================================================================================
+
+Issue:  https://github.com/JessBlack-GT/mini-inventario/issues/23
+Rama:   dia-10-incidente (commit base f5c0a0f, igual a main; corrección aún sin commit)
+Lugar:  worktree de la rama dia-10-incidente (el servidor de las pruebas sirve public/ de ese
+        worktree; lo confirma el aviso "[WebServer] No se encontró .env", que solo aparece allí)
+
+1) Playwright: las 4 suites de tests/ (equivale a `npx playwright test`)
+   Comando: FORCE_COLOR=0 node --env-file=<.env local> ./node_modules/@playwright/test/cli.js test --reporter=list
+   Inicio: 2026-11-29T01:09:42Z   Fin: 2026-11-29T01:10:22Z   Código de salida: 0
+
+   (cifras calculadas a partir de la salida original incluida al final)
+   Suite                        Pruebas  Aprobadas  Fallidas  Qué cubre
+   editar-producto.spec.js         3         3         0      edición; cantidad negativa; SKU duplicado
+   eliminar-producto.spec.js       3         3         0      confirmar/cancelar borrado (API simulada con page.route)
+   inventario.spec.js              4         4         0      inicio de sesión; contraseña incorrecta; agregar; bajo mínimo
+   unicode-nombre-sku.spec.js      6         6         0      issue #23: 100/50 caracteres fuera del BMP; controles 101/51
+   Total                          16        16         0      
+
+2) Pruebas unitarias (node --test)
+   Comando: npm test   (sin .env: no necesitan credenciales)
+   Inicio: 2026-11-29T01:13:55Z   Fin: 2026-11-29T01:13:56Z   Código de salida: 0
+   Resultado (calculado de la salida original): 9 pruebas, 9 aprobadas, 0 fallidas (test/server.test.js)
+   Las líneas "SUPABASE_KEY no es una llave publishable ni anon..." y "Faltan SUPABASE_URL..."
+   son mensajes esperados de las pruebas que comprueban esos rechazos.
+
+3) Verificación en Supabase (MCP supabase-lectura, solo lectura; cifras tomadas de las consultas
+   de esta sesión, no de las salidas de arriba)
+   - Línea base (2026-11-29 00:16:00 UTC): 3 filas en public.productos; 0 SKU con formato E2E-;
+     última creación 2026-11-25.
+   - Escrituras en /rest/v1/productos entre 01:09 y 01:14 UTC (edge_logs):
+       8 POST 201    productos temporales (editar 4, inventario 2, unicode 2)
+       1 PATCH 200   edición correcta
+       1 PATCH 409   cambio a un SKU existente, rechazado
+       9 DELETE 204  limpieza en afterEach, filtrada por los SKU de prueba y con RLS
+     Las 3 pruebas de eliminar-producto no tocan la base: simulan la API con page.route.
+   - Rechazos de Postgres en la misma ventana (postgres_logs): 1, "duplicate key value violates
+     unique constraint productos_user_sku_unico" (el SKU duplicado). 0 violaciones de CHECK:
+     la cantidad negativa la rechaza el cliente antes de enviar nada.
+   - Después (01:12:39 UTC): 3 filas; 0 SKU con formato E2E-; última creación sin cambios
+     (2026-11-25). No quedaron productos temporales ni se modificaron productos existentes.
+
+Transformación aplicada: ninguna. Las dos salidas se copian sin cambios. La de Playwright
+termina con la línea [WebServer] porque la salida de errores se registra después de la normal.
+Se comprobó que no contienen credenciales, correos, tokens, llaves ni el identificador del
+proyecto de Supabase.
+
+--- Salida de Playwright ---------------------------------------------------------
+
+Running 16 tests using 1 worker
+
+  ✓   1 [chromium] › tests\editar-producto.spec.js:192:1 › edita nombre, SKU, cantidad y mínimo de un producto (9.2s)
+  ✓   2 [chromium] › tests\editar-producto.spec.js:234:1 › rechaza una cantidad negativa al editar y no cambia el producto (3.3s)
+  ✓   3 [chromium] › tests\editar-producto.spec.js:255:1 › rechaza cambiar el SKU por uno que ya existe y no cambia el producto (4.2s)
+  ✓   4 [chromium] › tests\eliminar-producto.spec.js:62:1 › cancelar la confirmación no elimina el producto en móvil (163ms)
+  ✓   5 [chromium] › tests\eliminar-producto.spec.js:77:1 › confirmar elimina solo el producto elegido y la lista sigue correcta al recargar (240ms)
+  ✓   6 [chromium] › tests\eliminar-producto.spec.js:92:1 › si la API no devuelve una fila, la app no muestra un borrado exitoso (185ms)
+  ✓   7 [chromium] › tests\inventario.spec.js:80:1 › inicia sesión con la cuenta de prueba (995ms)
+  ✓   8 [chromium] › tests\inventario.spec.js:89:1 › rechaza una contraseña incorrecta (990ms)
+  ✓   9 [chromium] › tests\inventario.spec.js:97:1 › agrega un producto (2.7s)
+  ✓  10 [chromium] › tests\inventario.spec.js:112:1 › marca un producto bajo el mínimo (2.6s)
+  ✓  11 [chromium] › tests\unicode-nombre-sku.spec.js:206:1 › escribe en Nombre 60 caracteres fuera del BMP sin cortarlos (1.1s)
+  ✓  12 [chromium] › tests\unicode-nombre-sku.spec.js:218:1 › escribe en SKU 30 caracteres fuera del BMP sin cortarlos (1.0s)
+  ✓  13 [chromium] › tests\unicode-nombre-sku.spec.js:230:1 › guarda un producto con un nombre de 100 caracteres fuera del BMP (3.2s)
+  ✓  14 [chromium] › tests\unicode-nombre-sku.spec.js:245:1 › guarda un producto con un SKU de 50 caracteres fuera del BMP (2.9s)
+  ✓  15 [chromium] › tests\unicode-nombre-sku.spec.js:262:1 › rechaza un nombre de 101 caracteres fuera del BMP y no guarda nada (1.5s)
+  ✓  16 [chromium] › tests\unicode-nombre-sku.spec.js:278:1 › rechaza un SKU de 51 caracteres fuera del BMP y no guarda nada (1.6s)
+
+  16 passed (39.5s)
+[WebServer] No se encontró .env; copia .env.example y completa los valores.
+
+--- Salida de npm test -----------------------------------------------------------
+
+> mini-inventario@0.1.0 test
+> node --test
+
+✔ GET /health responde 200 con status ok (41.53ms)
+✔ sirve la página principal y la capa de datos desde public/ (12.5385ms)
+✔ sirve el cliente de Supabase para el navegador (4.9184ms)
+✔ GET /favicon.ico responde 200 y sirve un icono ICO (5.8385ms)
+✔ GET /config.js entrega la URL y una llave publishable (2.9912ms)
+✔ GET /config.js acepta la llave anon heredada (1.646ms)
+SUPABASE_KEY no es una llave publishable ni anon; no se envía al navegador.
+SUPABASE_KEY no es una llave publishable ni anon; no se envía al navegador.
+SUPABASE_KEY no es una llave publishable ni anon; no se envía al navegador.
+✔ GET /config.js nunca entrega una llave service_role ni secret (4.8521ms)
+Faltan SUPABASE_URL o SUPABASE_KEY en .env
+✔ GET /config.js responde 500 si falta la configuración (1.2985ms)
+✔ esLlavePublica distingue llaves públicas de privadas (0.2783ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 357.3511

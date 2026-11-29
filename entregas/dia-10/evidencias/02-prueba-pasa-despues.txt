@@ -1,0 +1,59 @@
+Evidencia del paso 5 del Día 10: la prueba pasa después de corregir (issue #23)
+=============================================================================
+
+Issue:     https://github.com/JessBlack-GT/mini-inventario/issues/23
+Rama:      dia-10-incidente (commit base f5c0a0f, igual a main; corrección aún sin commit)
+Prueba:    tests/unicode-nombre-sku.spec.js (la misma de la evidencia 01, sin cambios)
+Corrección probada (en el área de trabajo de la rama):
+  - public/productos.js: validar() cuenta caracteres con contarCaracteres() ([...texto].length)
+  - public/index.html:   maxlength="200" en Nombre y maxlength="100" en SKU
+  - docs/diseno.md:      tabla de validaciones actualizada
+Inicio:    2026-11-28T23:27:32Z
+Fin:       2026-11-28T23:27:54Z
+Código de salida de Playwright: 0
+
+Comando (en el worktree, con las variables de entorno de la cuenta de pruebas
+cargadas desde un .env local que no se imprime ni se versiona):
+
+  FORCE_COLOR=0 node --env-file=<.env local> ./node_modules/@playwright/test/cli.js \
+    test tests/unicode-nombre-sku.spec.js --reporter=list
+
+Resultado antes (evidencia 01) y después de la corrección:
+
+  #  Prueba                                              Antes   Después
+  1  escribe en Nombre 60 caracteres fuera del BMP        falla   pasa
+  2  escribe en SKU 30 caracteres fuera del BMP           falla   pasa
+  3  guarda un nombre de 100 caracteres fuera del BMP     falla   pasa
+  4  guarda un SKU de 50 caracteres fuera del BMP         falla   pasa
+  5  rechaza un nombre de 101 caracteres (control)        pasa    pasa
+  6  rechaza un SKU de 51 caracteres (control)            pasa    pasa
+
+Verificación en Supabase (MCP supabase-lectura, solo lectura):
+  - Línea base (23:21:26 UTC): 3 filas en public.productos; 0 SKU con formato E2E-;
+    última creación 2026-11-25.
+  - Peticiones de escritura a /rest/v1/productos entre 23:27 y 23:31 UTC:
+      2 POST 201   (productos temporales de las pruebas 3 y 4, cuenta de pruebas)
+      4 DELETE 204 (limpieza en afterEach de las pruebas 3 a 6, filtrada por los SKU
+                    de prueba con RLS; los de los controles 5 y 6 no afectan filas)
+      0 PATCH
+  - Después (23:30:16 UTC): 3 filas; 0 SKU con formato E2E-; última creación sin cambios
+    (2026-11-25). No quedaron productos temporales ni se tocaron productos existentes.
+
+Transformación aplicada: ninguna; la salida no contiene rutas locales y se copia sin cambios.
+Se comprobó que la salida no contiene credenciales, correos, tokens, llaves ni el identificador
+del proyecto de Supabase.
+
+--- Salida de Playwright ---------------------------------------------------------
+
+[WebServer] No se encontró .env; copia .env.example y completa los valores.
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chromium] › tests\unicode-nombre-sku.spec.js:206:1 › escribe en Nombre 60 caracteres fuera del BMP sin cortarlos (4.5s)
+  ✓  2 [chromium] › tests\unicode-nombre-sku.spec.js:218:1 › escribe en SKU 30 caracteres fuera del BMP sin cortarlos (1.1s)
+  ✓  3 [chromium] › tests\unicode-nombre-sku.spec.js:230:1 › guarda un producto con un nombre de 100 caracteres fuera del BMP (3.7s)
+  ✓  4 [chromium] › tests\unicode-nombre-sku.spec.js:245:1 › guarda un producto con un SKU de 50 caracteres fuera del BMP (2.8s)
+  ✓  5 [chromium] › tests\unicode-nombre-sku.spec.js:262:1 › rechaza un nombre de 101 caracteres fuera del BMP y no guarda nada (1.6s)
+  ✓  6 [chromium] › tests\unicode-nombre-sku.spec.js:278:1 › rechaza un SKU de 51 caracteres fuera del BMP y no guarda nada (1.6s)
+
+  6 passed (20.9s)

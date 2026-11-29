@@ -95,14 +95,25 @@ export async function eliminarProducto(id) {
 // Validación (mismas reglas que docs/requisitos.md y docs/diseno.md §6).
 // La base de datos vuelve a comprobarlas con `check` y el índice único.
 
+/**
+ * Cuenta caracteres (puntos de código), igual que char_length en Postgres.
+ * `String.prototype.length` cuenta unidades UTF-16: un emoji como 📦 vale 2
+ * y rechazaba nombres y SKU válidos (issue #23).
+ */
+function contarCaracteres(texto) {
+  return [...texto].length;
+}
+
 function validar(datos) {
   const nombre = String(datos?.nombre ?? '').trim();
-  if (nombre.length < 1) throw new ErrorProducto('El nombre es obligatorio', 'nombre');
-  if (nombre.length > 100) throw new ErrorProducto('El nombre admite como máximo 100 caracteres', 'nombre');
+  const largoNombre = contarCaracteres(nombre);
+  if (largoNombre < 1) throw new ErrorProducto('El nombre es obligatorio', 'nombre');
+  if (largoNombre > 100) throw new ErrorProducto('El nombre admite como máximo 100 caracteres', 'nombre');
 
   const sku = String(datos?.sku ?? '').trim();
-  if (sku.length < 1) throw new ErrorProducto('El SKU es obligatorio', 'sku');
-  if (sku.length > 50) throw new ErrorProducto('El SKU admite como máximo 50 caracteres', 'sku');
+  const largoSku = contarCaracteres(sku);
+  if (largoSku < 1) throw new ErrorProducto('El SKU es obligatorio', 'sku');
+  if (largoSku > 50) throw new ErrorProducto('El SKU admite como máximo 50 caracteres', 'sku');
 
   const cantidad = entero(datos?.cantidad, 'cantidad', 'La cantidad');
   const minimo = entero(datos?.minimo, 'minimo', 'La cantidad mínima');

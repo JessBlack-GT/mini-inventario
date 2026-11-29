@@ -206,8 +206,8 @@ La regla es que **ninguna capa confía en la anterior**: el navegador mejora la 
 | Correo único, sin revelar si ya existe | Mensaje genérico | — | ✔ (respuesta equivalente) | — |
 | Correo confirmado antes de iniciar sesión | Mensaje "Confirma tu correo…" | — | ✔ (`email_not_confirmed`) | — |
 | Sesión válida | `getSession` + `getUser`; si no hay sesión, inicio de sesión | ✔ (401) | ✔ (emite y verifica el token) | ✔ (`auth.uid()`) |
-| Nombre obligatorio, 1–100 | `required`, `maxlength="100"` | ✔ (recorta y comprueba) | — | ✔ `check` |
-| SKU obligatorio, 1–50, sin espacios extremos | `required`, `maxlength="50"` | ✔ (recorta y comprueba) | — | ✔ `check` |
+| Nombre obligatorio, 1–100 caracteres | `required`, `maxlength="200"` (margen: `maxlength` cuenta unidades UTF-16); JavaScript cuenta caracteres | ✔ (recorta y comprueba) | — | ✔ `check` con `char_length` |
+| SKU obligatorio, 1–50 caracteres, sin espacios extremos | `required`, `maxlength="100"` (mismo margen); JavaScript cuenta caracteres | ✔ (recorta y comprueba) | — | ✔ `check` con `char_length` |
 | Cantidad y mínimo enteros ≥ 0 | `type="number" min="0" step="1"` | ✔ (`Number.isInteger`, ≥ 0) | — | ✔ `integer` + `check` |
 | SKU único por usuario | — | Traduce `23505` a 409 | — | ✔ índice único `(user_id, lower(sku))` |
 | Ajuste solo +1 o −1, atómico y sin negativos | Botones +/− (− deshabilitado en 0) | ✔ (`delta` ∈ {1, −1}) | — | ✔ `ajustar_cantidad` + `check (cantidad >= 0)` + RLS |
