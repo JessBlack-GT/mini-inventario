@@ -1,0 +1,157 @@
+Evidencia del paso 4 del Día 10: la prueba falla antes de corregir (issue #23)
+================================================================================
+
+Issue:     https://github.com/JessBlack-GT/mini-inventario/issues/23
+Rama:      dia-10-incidente (commit base f5c0a0f, igual a main; código de producción sin cambios)
+Archivo:   tests/unicode-nombre-sku.spec.js (único archivo nuevo; sin commit todavía)
+Inicio:    2026-11-28T16:43:12Z
+Fin:       2026-11-28T16:43:53Z
+Código de salida de Playwright: 1
+
+Comando (en el worktree, con las variables de entorno de la cuenta de pruebas
+cargadas desde un .env local que no se imprime ni se versiona):
+
+  FORCE_COLOR=0 node --env-file=<.env local> ./node_modules/@playwright/test/cli.js \
+    test tests/unicode-nombre-sku.spec.js --reporter=list
+
+Resultado esperado antes de corregir y resultado real:
+
+  #  Prueba                                              Esperado  Real
+  1  escribe en Nombre 60 caracteres fuera del BMP        falla     falla: Expected 60, Received 50 (maxlength)
+  2  escribe en SKU 30 caracteres fuera del BMP           falla     falla: Expected 30, Received 25 (maxlength)
+  3  guarda un nombre de 100 caracteres fuera del BMP     falla     falla: muestra «El nombre admite como máximo 100 caracteres»
+  4  guarda un SKU de 50 caracteres fuera del BMP         falla     falla: muestra «El SKU admite como máximo 50 caracteres»
+  5  rechaza un nombre de 101 caracteres (control)        pasa      pasa
+  6  rechaza un SKU de 51 caracteres (control)            pasa      pasa
+
+Verificación en Supabase (MCP supabase-lectura, solo lectura):
+  - Filas en public.productos: 3 antes y 3 después; 0 SKU con formato E2E- antes y después.
+  - Peticiones a /rest/v1/productos entre 16:43 y 16:46 UTC: 0 POST, 0 PATCH,
+    4 DELETE 204 (limpieza de las pruebas 3 a 6, filtrada por SKU de prueba, sin filas afectadas).
+  - Inicios de sesión: 6 desde el navegador (uno por prueba) y 4 de la limpieza; todos con la
+    cuenta de pruebas y una llave pública, por lo que RLS se aplica.
+
+Transformación aplicada: solo se reemplazó la ruta absoluta local del worktree por <worktree>.
+Se comprobó que la salida no contiene credenciales, correos, tokens, llaves ni el identificador
+del proyecto de Supabase.
+
+--- Salida de Playwright ---------------------------------------------------------
+
+[WebServer] No se encontró .env; copia .env.example y completa los valores.
+
+Running 6 tests using 1 worker
+
+  ✘  1 [chromium] › tests\unicode-nombre-sku.spec.js:206:1 › escribe en Nombre 60 caracteres fuera del BMP sin cortarlos (5.3s)
+  ✘  2 [chromium] › tests\unicode-nombre-sku.spec.js:218:1 › escribe en SKU 30 caracteres fuera del BMP sin cortarlos (1.8s)
+  ✘  3 [chromium] › tests\unicode-nombre-sku.spec.js:230:1 › guarda un producto con un nombre de 100 caracteres fuera del BMP (7.2s)
+  ✘  4 [chromium] › tests\unicode-nombre-sku.spec.js:245:1 › guarda un producto con un SKU de 50 caracteres fuera del BMP (7.0s)
+  ✓  5 [chromium] › tests\unicode-nombre-sku.spec.js:262:1 › rechaza un nombre de 101 caracteres fuera del BMP y no guarda nada (8.1s)
+  ✓  6 [chromium] › tests\unicode-nombre-sku.spec.js:278:1 › rechaza un SKU de 51 caracteres fuera del BMP y no guarda nada (2.0s)
+
+
+  1) [chromium] › tests\unicode-nombre-sku.spec.js:206:1 › escribe en Nombre 60 caracteres fuera del BMP sin cortarlos 
+
+    Error: caracteres que conserva el campo Nombre
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 60
+    Received: 50
+
+      212 |
+      213 |   // No se envía el formulario: solo se mide lo que el campo deja escribir.
+    > 214 |   expect(caracteres(await campo.inputValue()), 'caracteres que conserva el campo Nombre').toBe(60);
+          |                                                                                           ^
+      215 |   await expect(campo).toHaveValue(nombre);
+      216 | });
+      217 |
+        at <worktree>\tests\unicode-nombre-sku.spec.js:214:91
+
+    Error Context: test-results\unicode-nombre-sku-escribe-c978b-fuera-del-BMP-sin-cortarlos-chromium\error-context.md
+
+  2) [chromium] › tests\unicode-nombre-sku.spec.js:218:1 › escribe en SKU 30 caracteres fuera del BMP sin cortarlos 
+
+    Error: caracteres que conserva el campo SKU
+
+    expect(received).toBe(expected) // Object.is equality
+
+    Expected: 30
+    Received: 25
+
+      224 |
+      225 |   // No se envía el formulario: solo se mide lo que el campo deja escribir.
+    > 226 |   expect(caracteres(await campo.inputValue()), 'caracteres que conserva el campo SKU').toBe(30);
+          |                                                                                        ^
+      227 |   await expect(campo).toHaveValue(sku);
+      228 | });
+      229 |
+        at <worktree>\tests\unicode-nombre-sku.spec.js:226:88
+
+    Error Context: test-results\unicode-nombre-sku-escribe-d437d-fuera-del-BMP-sin-cortarlos-chromium\error-context.md
+
+  3) [chromium] › tests\unicode-nombre-sku.spec.js:230:1 › guarda un producto con un nombre de 100 caracteres fuera del BMP 
+
+    Error: La app mostró «El nombre admite como máximo 100 caracteres» con un valor válido
+
+    expect(locator).toBeHidden() failed
+
+    Locator:  getByText('El nombre admite como máximo 100 caracteres', { exact: true })
+    Expected: hidden
+    Received: visible
+    Timeout:  5000ms
+
+    Call log:
+      - La app mostró «El nombre admite como máximo 100 caracteres» con un valor válido getByText('El nombre admite como máximo 100 caracteres', { exact: true }) with timeout 5000ms
+      - waiting for getByText('El nombre admite como máximo 100 caracteres', { exact: true })
+        14 × locator resolved to <p class="error" data-error-de="nombre">El nombre admite como máximo 100 caracteres</p>
+           - unexpected value "visible"
+
+
+      148 |   const error = page.getByText(mensajeError, { exact: true });
+      149 |   await expect(filaDe(page, sku).or(error)).toBeVisible();
+    > 150 |   await expect(error, `La app mostró «${mensajeError}» con un valor válido`).toBeHidden();
+          |                                                                              ^
+      151 |   await expect(filaDe(page, sku)).toHaveCount(1);
+      152 | }
+      153 |
+        at esperarGuardadoSinError (<worktree>\tests\unicode-nombre-sku.spec.js:150:78)
+        at <worktree>\tests\unicode-nombre-sku.spec.js:239:3
+
+    Error Context: test-results\unicode-nombre-sku-guarda--ca1d2-00-caracteres-fuera-del-BMP-chromium\error-context.md
+
+  4) [chromium] › tests\unicode-nombre-sku.spec.js:245:1 › guarda un producto con un SKU de 50 caracteres fuera del BMP 
+
+    Error: La app mostró «El SKU admite como máximo 50 caracteres» con un valor válido
+
+    expect(locator).toBeHidden() failed
+
+    Locator:  getByText('El SKU admite como máximo 50 caracteres', { exact: true })
+    Expected: hidden
+    Received: visible
+    Timeout:  5000ms
+
+    Call log:
+      - La app mostró «El SKU admite como máximo 50 caracteres» con un valor válido getByText('El SKU admite como máximo 50 caracteres', { exact: true }) with timeout 5000ms
+      - waiting for getByText('El SKU admite como máximo 50 caracteres', { exact: true })
+        14 × locator resolved to <p class="error" data-error-de="sku">El SKU admite como máximo 50 caracteres</p>
+           - unexpected value "visible"
+
+
+      148 |   const error = page.getByText(mensajeError, { exact: true });
+      149 |   await expect(filaDe(page, sku).or(error)).toBeVisible();
+    > 150 |   await expect(error, `La app mostró «${mensajeError}» con un valor válido`).toBeHidden();
+          |                                                                              ^
+      151 |   await expect(filaDe(page, sku)).toHaveCount(1);
+      152 | }
+      153 |
+        at esperarGuardadoSinError (<worktree>\tests\unicode-nombre-sku.spec.js:150:78)
+        at <worktree>\tests\unicode-nombre-sku.spec.js:254:3
+
+    Error Context: test-results\unicode-nombre-sku-guarda--f637e-50-caracteres-fuera-del-BMP-chromium\error-context.md
+
+  4 failed
+    [chromium] › tests\unicode-nombre-sku.spec.js:206:1 › escribe en Nombre 60 caracteres fuera del BMP sin cortarlos 
+    [chromium] › tests\unicode-nombre-sku.spec.js:218:1 › escribe en SKU 30 caracteres fuera del BMP sin cortarlos 
+    [chromium] › tests\unicode-nombre-sku.spec.js:230:1 › guarda un producto con un nombre de 100 caracteres fuera del BMP 
+    [chromium] › tests\unicode-nombre-sku.spec.js:245:1 › guarda un producto con un SKU de 50 caracteres fuera del BMP 
+  2 passed (40.2s)
