@@ -1,0 +1,46 @@
+Evidencia 05 del Día 10: verificación funcional en producción después del despliegue (issue #23)
+==============================================================================================
+
+URL:          https://mini-inventario-8dms.onrender.com/ (título de la página: "Mini Inventario")
+Hora (UTC):   2026-11-30T03:08:56Z (lectura del campo)
+Despliegue:   Render dep-dc6dcvgae00c73fnp8v0, live, commit 83eb515 (main tras el PR #25;
+              el código de la aplicación es el del PR #24, commit 58d18e4)
+Herramienta:  playwright-cli, sesión dia10prod, navegador visible con perfil en memoria
+Cuenta:       cuenta de pruebas; el inicio de sesión lo hizo la persona en la ventana, sin que
+              las credenciales pasaran por comandos ni registros
+
+1) Prueba: 60 emojis 📦 (U+1F4E6) en Nombre
+   Escritura:  con el teclado, page.getByLabel('Nombre').pressSequentially(60 x 📦), igual que la
+               prueba automatizada; sin fill directo del valor.
+   Lectura del campo #nombre después de escribir:
+     caracteres ([...valor].length)     60
+     unidades UTF-16 (valor.length)     120
+     solo contiene 📦                   sí
+     maxlength servido                  200
+   Resultado: APROBADA. El campo conserva los 60 caracteres. Antes de la corrección el mismo
+   campo se cortaba en 50 (evidencia 01).
+
+   Captura: 05-produccion-60-emojis.png (solo el formulario). El campo no tiene anchura para
+   mostrar los 60 emojis: se ve el final del texto (unos 40) y el primero aparece cortado a la
+   izquierda porque el contenido se desplazó. La cifra exacta (60) proviene de la lectura del
+   campo, no de la imagen.
+
+2) Prueba: límite de 101 caracteres ("E2E " + 97 emojis)
+   NO SE REALIZÓ EN PRODUCCIÓN. El mensaje de validación solo aparece al enviar el formulario
+   (app.js valida en el evento submit) y la regla de esta verificación era no pulsar Agregar,
+   Guardar ni ningún botón que envíe datos. El rechazo de 101 (Nombre) y 51 (SKU) está cubierto
+   por tests/unicode-nombre-sku.spec.js, que pasó en local (evidencias 02 y 04) y en el CI de los
+   PR #24 y #25.
+
+3) Peticiones de red de la sesión (playwright-cli requests; se omite el identificador del
+   proyecto de Supabase)
+     GET  /                                   503  arranque en frío de Render
+     HEAD /                                   ERR_ABORTED  comprobación de la página de carga de Render
+     HEAD /                                   200  la misma comprobación, ya con el servicio activo
+     POST <supabase>/auth/v1/token            200  inicio de sesión de la cuenta de pruebas
+     GET  <supabase>/rest/v1/productos?...    200  listado de productos
+     (8 peticiones de archivos estáticos no listadas)
+   Escrituras a /rest/v1/productos (POST, PATCH, DELETE): 0.
+
+Después de la prueba se vació el campo Nombre (sin enviar) y se cerró el navegador.
+No se crearon, editaron ni eliminaron registros.

@@ -10,6 +10,8 @@
 | URL pública | https://mini-inventario-8dms.onrender.com |
 | Rama | `dia-10-incidente` (commits `d56438c` prueba, `6a894e8` corrección) |
 | Evidencias | [`evidencias/`](evidencias/) |
+| Bitácora completada tras el despliegue | https://github.com/JessBlack-GT/mini-inventario/pull/25 |
+| Verificación funcional en producción | [`evidencias/05-verificacion-produccion.txt`](evidencias/05-verificacion-produccion.txt) |
 
 ## 1. El reporte y la hipótesis
 
@@ -34,6 +36,25 @@ Antes de tocar nada registré mi hipótesis:
 
 La hipótesis era correcta en lo esencial: el formulario y la base no medían igual. Pero el error iba
 al revés de lo esperado: la base era estricta y correcta, y la web rechazaba datos válidos.
+
+### Por qué se resolvió el #23 y no los reportes de `-5` o SKU duplicado
+
+Los dos reportes se investigaron primero, en solo lectura, y ya estaban bloqueados por la
+aplicación y por PostgreSQL:
+
+| Reporte | Aplicación | PostgreSQL | Datos |
+|---|---|---|---|
+| Cantidad `-5` | `type="number" min="0"` y `validar()` rechaza enteros negativos antes de enviar | `check (cantidad >= 0)` y `check (minimo >= 0)` | 0 filas negativas |
+| SKU duplicado | traduce el error `23505` a un mensaje claro | índice único `productos_user_sku_unico (user_id, lower(sku))` | rechazos `23505` y respuestas 409 en los registros |
+
+Reproducirlos habría exigido desactivar esas restricciones o insertar datos inválidos, es decir,
+fabricar una falla. Al comparar las dos capas apareció en cambio una inconsistencia real: JavaScript
+contaba **unidades UTF-16** (`String.length`, `maxlength`) y PostgreSQL cuenta **caracteres**
+(`char_length`). Por eso se eligió el #23.
+
+- No se introdujeron fallas artificiales ni se desactivaron restricciones.
+- No se aplicó ninguna migración: los `check` ya usaban `char_length` y había 0 filas que los
+  incumplieran (evidencia 03). Una migración habría sido innecesaria.
 
 ## 3. Prueba que falla y corrección
 
@@ -115,6 +136,14 @@ el worktree.
   En https://mini-inventario-8dms.onrender.com: `GET /health` → 200 `{"status":"ok"}`; `productos.js`
   sirve `contarCaracteres()` en `validar`; `index.html` sirve `maxlength="200"` (Nombre) y
   `maxlength="100"` (SKU).
+- **Prueba funcional en producción (2026-11-30 03:08:56Z):** con `playwright-cli` y la cuenta de
+  pruebas, se escribieron 60 📦 en Nombre con el teclado y el campo **conservó los 60 caracteres**
+  (120 unidades UTF-16, `maxlength` 200): **aprobada**. La prueba de 101 caracteres **no se realizó
+  en producción**, porque el mensaje solo aparece al enviar y no se pulsó ningún botón de envío; su
+  rechazo está cubierto por la prueba automatizada (evidencias 02 y 04 y CI de los PR #24 y #25).
+  0 escrituras a `/rest/v1/productos`. [Evidencia 05](evidencias/05-verificacion-produccion.txt) ·
+  [captura](evidencias/05-produccion-60-emojis.png) (solo muestra el final del texto por el ancho
+  del campo; la cifra de 60 sale de la lectura del valor).
 
 ## 8. Cierre del ciclo
 
