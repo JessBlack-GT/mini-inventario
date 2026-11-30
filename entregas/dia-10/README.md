@@ -110,7 +110,11 @@ el worktree.
   del `.env`, correo, JWT, llave ni identificador del proyecto.
 - **Supabase:** 3 filas y 0 SKU de prueba antes y después de cada ejecución, también después del CI.
 - **CI:** Pruebas E2E en verde en el PR #24.
-- **Producción:** _(se completa después del merge y del despliegue en Render)_.
+- **Producción:** merge del PR #24 en `main` (`58d18e4`) a las 2026-11-29 23:12:54Z; el issue #23 se
+  cerró automáticamente. Render desplegó `dep-dc6b2u5bedkc73fj948g` (`live` a las 23:13:16Z).
+  En https://mini-inventario-8dms.onrender.com: `GET /health` → 200 `{"status":"ok"}`; `productos.js`
+  sirve `contarCaracteres()` en `validar`; `index.html` sirve `maxlength="200"` (Nombre) y
+  `maxlength="100"` (SKU).
 
 ## 8. Cierre del ciclo
 
